@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What is Air Pollution? – An Interactive Guide</title>
+<style>
+  :root{
+    --sky:#e8f4ff;
+    --ink:#1d2a3a;
+    --muted:#5b6b7f;
+    --card:#ffffff;
+    --line:#dde6f0;
+    --accent:#1677c9;
+    --accent-2:#0fa37f;
+    --warn:#e5533d;
+    --radius:16px;
+    --shadow:0 8px 24px rgba(20,40,70,.08);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);background:var(--sky);line-height:1.6;
+  }
+  a{color:inherit}
+  .wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+  }
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px}
+  .logo{font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:8px;text-decoration:none}
+  .logo span{color:var(--accent)}
+  .nav-links{display:flex;gap:4px;list-style:none;overflow-x:auto}
+  .nav-links a{
+    text-decoration:none;font-size:.9rem;padding:8px 12px;border-radius:999px;
+    color:var(--muted);white-space:nowrap;transition:.2s;
+  }
+  .nav-links a:hover,.nav-links a.active{background:#e3f0fc;color:var(--accent)}
+  .menu-btn{display:none;background:none;border:0;font-size:1.5rem;cursor:pointer}
+
+  /* ---------- HERO ---------- */
+  header.hero{padding:56px 0 28px;text-align:center}
+  .hero h1{font-size:clamp(2rem,5vw,3.2rem);line-height:1.15;margin-bottom:12px}
+  .hero h1 em{font-style:normal;background:linear-gradient(90deg,#1677c9,#0fa37f);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{max-width:720px;margin:0 auto;color:var(--muted);font-size:1.08rem}
+
+  /* ---------- SECTIONS ---------- */
+  section{padding:56px 0}
+  section:nth-of-type(even){background:#f6fbff}
+  h2{font-size:clamp(1.5rem,3.4vw,2.1rem);margin-bottom:8px}
+  .lead{color:var(--muted);max-width:760px;margin-bottom:28px}
+  .tag{display:inline-block;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:6px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px;border:1px solid var(--line)}
+
+  /* ---------- SIMULATOR ---------- */
+  .sim-card{padding:0;overflow:hidden}
+  .canvas-box{position:relative;width:100%}
+  canvas{display:block;width:100%}
+  .readout{
+    position:absolute;top:14px;left:14px;background:rgba(255,255,255,.92);
+    border-radius:12px;padding:10px 14px;box-shadow:var(--shadow);min-width:170px;
+  }
+  .readout small{color:var(--muted);font-size:.75rem;display:block}
+  .readout .aqi-num{font-size:1.9rem;font-weight:800;line-height:1.1}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:.8rem;font-weight:700}
+  .face{position:absolute;top:14px;right:14px;font-size:2.4rem;background:rgba(255,255,255,.9);border-radius:50%;width:62px;height:62px;display:grid;place-items:center;box-shadow:var(--shadow)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;padding:16px 18px;border-top:1px solid var(--line);align-items:center}
+  .controls .label{font-weight:700;font-size:.9rem;margin-right:6px}
+  .toggle{
+    border:2px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;
+    font-size:.92rem;cursor:pointer;transition:.2s;font-family:inherit;color:var(--ink);
+  }
+  .toggle:hover{border-color:#9cc6ec}
+  .toggle[aria-pressed="true"].bad{background:#fff1ee;border-color:var(--warn);color:#a3301f}
+  .toggle[aria-pressed="true"].good{background:#e9f8f2;border-color:var(--accent-2);color:#0b6e55}
+  .sim-note{padding:0 18px 16px;font-size:.85rem;color:var(--muted)}
+
+  /* ---------- DEFINITION ---------- */
+  .def-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:stretch}
+  .definition{font-size:1.15rem;border-left:5px solid var(--accent);background:#fff;padding:20px 22px;border-radius:0 var(--radius) var(--radius) 0;box-shadow:var(--shadow)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .stat{text-align:center}
+  .stat b{display:block;font-size:1.9rem;color:var(--accent)}
+  .stat span{font-size:.88rem;color:var(--muted)}
+  .air-mix{margin-top:22px}
+  .mix-bar{display:flex;height:34px;border-radius:10px;overflow:hidden;margin:10px 0}
+  .mix-bar div{display:grid;place-items:center;color:#fff;font-size:.8rem;font-weight:700;transition:flex .6s}
+  .mix-legend{font-size:.88rem;color:var(--muted)}
+
+  /* ---------- SOURCES (flip cards) ---------- */
+  .src-head{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+  .filter{border:0;padding:9px 16px;border-radius:999px;background:#e3edf7;cursor:pointer;font-weight:600;font-family:inherit;color:var(--ink)}
+  .filter.active{background:var(--accent);color:#fff}
+  .flip-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+  .flip{perspective:900px;height:190px;cursor:pointer;background:none;border:0;font-family:inherit;text-align:center;color:var(--ink)}
+  .flip-inner{position:relative;width:100%;height:100%;transition:transform .6s;transform-style:preserve-3d}
+  .flip.flipped .flip-inner{transform:rotateY(180deg)}
+  .face-f,.face-b{
+    position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:var(--shadow);border:1px solid var(--line);
+  }
+  .face-f{background:#fff}
+  .face-f .ic{font-size:2.8rem}
+  .face-f h3{font-size:1.05rem;margin-top:8px}
+  .face-f .kind{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-top:4px}
+  .kind.natural{color:var(--accent-2)} .kind.human{color:var(--warn)}
+  .face-b{transform:rotateY(180deg);background:linear-gradient(135deg,#1677c9,#0f5ea3);color:#fff;font-size:.92rem}
+  .flip-hint{font-size:.85rem;color:var(--muted);margin-top:12px}
+  .hidden{display:none !important}
+
+  /* ---------- POLLUTANTS (tabs) ---------- */
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .tab{border:2px solid var(--line);background:#fff;padding:9px 16px;border-radius:12px;cursor:pointer;font-weight:700;font-family:inherit;font-size:1rem;color:var(--ink)}
+  .tab.active{border-color:var(--accent);background:#e3f0fc;color:var(--accent)}
+  .panel{display:grid;grid-template-columns:220px 1fr;gap:26px;align-items:center}
+  .size-viz{height:220px;border-radius:var(--radius);background:#f2f7fc;display:grid;place-items:center;position:relative;overflow:hidden}
+  .size-viz .big{font-size:3rem;font-weight:800;color:var(--accent)}
+  .dot{position:absolute;border-radius:50%;opacity:.75;animation:float 6s ease-in-out infinite}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  .panel h3{font-size:1.35rem;margin-bottom:6px}
+  .panel .row{margin-top:10px}
+  .panel .row b{color:var(--accent)}
+
+  /* ---------- AQI ---------- */
+  .aqi-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:center}
+  .scale{display:flex;height:22px;border-radius:999px;overflow:hidden;margin:14px 0 6px}
+  .scale div{flex:1}
+  .scale-labels{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent);margin-top:14px;height:28px;cursor:pointer}
+  .aqi-display{text-align:center;padding:30px 22px;border-radius:var(--radius);color:#fff;transition:background .4s}
+  .aqi-display .n{font-size:4rem;font-weight:800;line-height:1}
+  .aqi-display .c{font-size:1.4rem;font-weight:700;margin:6px 0}
+  .aqi-display p{opacity:.95}
+  .aqi-display .mask{font-size:2.4rem;margin-top:8px}
+
+  /* ---------- EFFECTS ---------- */
+  .effects{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .effect h3{display:flex;align-items:center;gap:10px;font-size:1.1rem;margin-bottom:8px}
+  .effect h3 span{font-size:1.7rem}
+  .effect ul{padding-left:18px;color:var(--muted)}
+  .effect li{margin:4px 0}
+
+  /* body map */
+  .body-map{display:grid;grid-template-columns:200px 1fr;gap:22px;align-items:center;margin-top:24px}
+  .body-svg .organ{cursor:pointer;transition:.2s}
+  .body-svg .organ:hover,.body-svg .organ.on{filter:brightness(1.15) drop-shadow(0 0 6px rgba(229,83,61,.8))}
+  .organ-info{min-height:120px}
+  .organ-info h3{margin-bottom:4px}
+
+  /* ---------- PREVENTION ---------- */
+  .prev-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:24px;align-items:start}
+  .check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid var(--line);margin-bottom:10px;cursor:pointer;transition:.2s}
+  .check:hover{border-color:#9cc6ec}
+  .check input{width:20px;height:20px;margin-top:3px;accent-color:var(--accent-2);cursor:pointer;flex-shrink:0}
+  .check.done{background:#e9f8f2;border-color:#9fdcc5}
+  .check small{display:block;color:var(--muted)}
+  .meter-card{text-align:center;position:sticky;top:80px}
+  .earth{font-size:4.5rem;transition:transform .4s}
+  .meter{height:16px;background:#e3edf7;border-radius:999px;overflow:hidden;margin:14px 0 6px}
+  .meter div{height:100%;width:0;background:linear-gradient(90deg,#f0b400,#0fa37f);transition:width .5s}
+
+  /* ---------- QUIZ ---------- */
+  .quiz{max-width:720px}
+  .q-progress{font-size:.85rem;color:var(--muted);margin-bottom:6px}
+  .q-text{font-size:1.2rem;font-weight:700;margin-bottom:14px}
+  .opt{display:block;width:100%;text-align:left;padding:13px 16px;margin-bottom:10px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:1rem;cursor:pointer;font-family:inherit;color:var(--ink);transition:.2s}
+  .opt:hover:not(:disabled){border-color:#9cc6ec}
+  .opt.right{border-color:var(--accent-2);background:#e9f8f2}
+  .opt.wrong{border-color:var(--warn);background:#fff1ee}
+  .opt:disabled{cursor:default}
+  .explain{padding:12px 14px;border-radius:12px;background:#f2f7fc;margin-bottom:12px;font-size:.95rem}
+  .btn{background:var(--accent);color:#fff;border:0;padding:11px 22px;border-radius:999px;font-weight:700;cursor:pointer;font-size:1rem;font-family:inherit}
+  .btn:hover{background:#0f5ea3}
+  .result{text-align:center}
+  .result .score{font-size:3rem;font-weight:800;color:var(--accent)}
+
+  footer{background:#1d2a3a;color:#c9d6e5;text-align:center;padding:28px 20px;font-size:.9rem}
+  footer b{color:#fff}
+
+  /* reveal on scroll */
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- RESPONSIVE ---------- */
+  @media (max-width:820px){
+    .def-grid,.aqi-grid,.prev-grid,.panel,.body-map{grid-template-columns:1fr}
+    .size-viz{height:160px}
+    .meter-card{position:static}
+    .menu-btn{display:block}
+    .nav-links{display:none;position:absolute;top:60px;left:0;right:0;background:#fff;flex-direction:column;padding:10px;border-bottom:1px solid var(--line)}
+    .nav-links.open{display:flex}
+    .readout{min-width:0;padding:8px 10px}
+    .readout .aqi-num{font-size:1.4rem}
+    .face{width:48px;height:48px;font-size:1.8rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAVIGATION ================= -->
+<nav>
+  <div class="wrap">
+    <a href="#top" class="logo">🌫️ Air<span>Aware</span></a>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#simulator">Simulator</a></li>
+      <li><a href="#what">What is it?</a></li>
+      <li><a href="#sources">Sources</a></li>
+      <li><a href="#pollutants">Pollutants</a></li>
+      <li><a href="#aqi">AQI</a></li>
+      <li><a href="#effects">Effects</a></li>
+      <li><a href="#prevention">Prevention</a></li>
+      <li><a href="#quiz">Quiz</a></li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top">
+  <div class="wrap">
+    <h1>What is <em>Air Pollution?</em></h1>
+    <p>The air around us is invisible, but it is not always clean. Explore how harmful substances get into the air, what they do to us and how we can make the air cleaner again.</p>
+  </div>
+</header>
+
+<!-- ================= SIMULATOR ================= -->
+<section id="simulator" style="padding-top:10px">
+  <div class="wrap">
+    <div class="card sim-card reveal">
+      <div class="canvas-box">
+        <canvas id="sim" aria-label="Animated city showing air pollution levels"></canvas>
+        <div class="readout">
+          <small>Estimated AQI</small>
+          <div class="aqi-num" id="simAqi">0</div>
+          <span class="badge" id="simBadge">Good</span>
+        </div>
+        <div class="face" id="simFace">😀</div>
+      </div>
+      <div class="controls">
+        <span class="label">Pollution sources:</span>
+        <button class="toggle bad" data-src="factories" aria-pressed="true">🏭 Factories</button>
+        <button class="toggle bad" data-src="vehicles" aria-pressed="true">🚗 Vehicles</button>
+        <button class="toggle bad" data-src="burning" aria-pressed="false">🔥 Waste burning</button>
+        <span class="label" style="margin-left:8px">Solutions:</span>
+        <button class="toggle good" data-src="trees" aria-pressed="false">🌳 Plant trees</button>
+        <button class="toggle good" data-src="wind" aria-pressed="false">💨 Wind / rain</button>
+      </div>
+      <p class="sim-note">Turn the sources on and off and watch the sky change. This is a simplified model for learning, not a real measurement.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WHAT IS IT ================= -->
+<section id="what">
+  <div class="wrap">
+    <span class="tag">The concept</span>
+    <h2>So, what exactly is air pollution?</h2>
+    <p class="lead">Clean air is a mixture of gases, mostly nitrogen and oxygen. Air becomes polluted when harmful substances are added to this mixture faster than nature can remove them.</p>
+
+    <div class="def-grid">
+      <div class="reveal">
+        <div class="definition">
+          <b>Air pollution</b> is the presence of harmful substances in the air, such as <b>gases, tiny solid particles and liquid droplets</b>, in amounts that can harm human health, animals, plants and the environment.
+        </div>
+        <div class="card air-mix">
+          <b>Clean air vs polluted air</b>
+          <div class="mix-bar" id="mixBar">
+            <div style="flex:78;background:#5b8def">N₂ 78%</div>
+            <div style="flex:21;background:#2bb3a3">O₂ 21%</div>
+            <div style="flex:1;background:#9aa7b5" title="Argon, CO₂ and other gases">1%</div>
+            <div id="mixPoll" style="flex:0;background:#7a5a3a"></div>
+          </div>
+          <p class="mix-legend" id="mixText">Clean air: nitrogen, oxygen and a small amount of other gases.</p>
+          <button class="toggle bad" id="mixBtn" aria-pressed="false" style="margin-top:10px">Add pollutants</button>
+        </div>
+      </div>
+      <div class="card reveal">
+        <b>Why it matters</b>
+        <p style="color:var(--muted);margin:6px 0 16px;font-size:.95rem">An adult breathes in roughly 11,000 litres of air every day, so whatever is in the air ends up inside our bodies.</p>
+        <div class="stats">
+          <div class="stat"><b>99%</b><span>of people worldwide breathe air above WHO guideline limits (WHO)</span></div>
+          <div class="stat"><b>~7 M</b><span>early deaths a year linked to outdoor and household air pollution (WHO)</span></div>
+          <div class="stat"><b>2.5 µm</b><span>size of the tiniest dangerous particles, about 30× thinner than a hair</span></div>
+          <div class="stat"><b>Invisible</b><span>many harmful gases, like carbon monoxide, have no colour or smell</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SOURCES ================= -->
+<section id="sources">
+  <div class="wrap">
+    <span class="tag">Where it comes from</span>
+    <h2>Sources of air pollution</h2>
+    <p class="lead">Pollutants come from two kinds of sources: <b>natural sources</b> and <b>man-made (human) sources</b>. Human activities cause most of the pollution in our towns and cities.</p>
+    <div class="src-head">
+      <button class="filter active" data-filter="all">All</button>
+      <button class="filter" data-filter="natural">🌋 Natural</button>
+      <button class="filter" data-filter="human">🏙️ Man-made</button>
+    </div>
+    <div class="flip-grid" id="flipGrid"></div>
+    <p class="flip-hint">👆 Click or tap a card to flip it.</p>
+  </div>
+</section>
+
+<!-- ================= POLLUTANTS ================= -->
+<section id="pollutants">
+  <div class="wrap">
+    <span class="tag">Know the enemy</span>
+    <h2>Major air pollutants</h2>
+    <p class="lead">These are the main pollutants measured by air-quality monitoring stations. Select one to learn more.</p>
+    <div class="tabs" id="tabs"></div>
+    <div class="card panel reveal" id="panel">
+      <div class="size-viz" id="sizeViz"></div>
+      <div id="panelText"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= AQI ================= -->
+<section id="aqi">
+  <div class="wrap">
+    <span class="tag">Measuring it</span>
+    <h2>The Air Quality Index (AQI)</h2>
+    <p class="lead">The AQI turns complex pollutant measurements into one simple number from 0 to 500. The higher the number, the more polluted the air. The categories below follow India's National AQI scale.</p>
+    <div class="aqi-grid">
+      <div class="card reveal">
+        <b>Drag the slider to change the AQI</b>
+        <div class="scale">
+          <div style="background:#2e9e44"></div><div style="background:#9acd32"></div>
+          <div style="background:#f2c200;flex:2"></div><div style="background:#f08a24;flex:2"></div>
+          <div style="background:#e53935;flex:2"></div><div style="background:#7e1f1f;flex:2"></div>
+        </div>
+        <div class="scale-labels"><span>0</span><span>50</span><span>100</span><span>200</span><span>300</span><span>400</span><span>500</span></div>
+        <input type="range" id="aqiRange" min="0" max="500" value="75" aria-label="AQI value">
+        <p style="font-size:.88rem;color:var(--muted);margin-top:8px">Tip: check your city's AQI on a monitoring app before going out for a run or a walk.</p>
+      </div>
+      <div class="aqi-display reveal" id="aqiBox">
+        <div class="n" id="aqiN">75</div>
+        <div class="c" id="aqiC">Satisfactory</div>
+        <p id="aqiP"></p>
+        <div class="mask" id="aqiM"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EFFECTS ================= -->
+<section id="effects">
+  <div class="wrap">
+    <span class="tag">Why we should care</span>
+    <h2>Effects of air pollution</h2>
+    <p class="lead">Air pollution affects much more than our lungs. It harms the whole body, the planet and even the buildings around us.</p>
+    <div class="effects">
+      <div class="card effect reveal"><h3><span>🫁</span>Human health</h3><ul><li>Asthma, bronchitis and coughing</li><li>Lung cancer</li><li>Heart attacks and strokes</li><li>Eye, nose and throat irritation</li></ul></div>
+      <div class="card effect reveal"><h3><span>🌍</span>Environment</h3><ul><li>Smog that blocks sunlight</li><li>Acid rain that harms lakes and soil</li><li>Global warming from greenhouse gases</li><li>Damage to the ozone layer (CFCs)</li></ul></div>
+      <div class="card effect reveal"><h3><span>🌾</span>Plants &amp; animals</h3><ul><li>Lower crop yields</li><li>Damaged leaves and forests</li><li>Breathing problems in animals</li><li>Polluted water harms fish</li></ul></div>
+      <div class="card effect reveal"><h3><span>🏛️</span>Buildings &amp; monuments</h3><ul><li>Acid rain corrodes metal and stone</li><li>Marble turns yellow, as seen on the Taj Mahal</li><li>Soot blackens walls</li><li>Higher repair costs</li></ul></div>
+    </div>
+
+    <div class="card body-map reveal">
+      <svg class="body-svg" viewBox="0 0 200 300" width="200" role="img" aria-label="Human body diagram">
+        <circle cx="100" cy="40" r="28" fill="#f3d7c0"/>
+        <rect x="60" y="72" width="80" height="120" rx="30" fill="#f3d7c0"/>
+        <rect x="35" y="80" width="22" height="100" rx="11" fill="#f3d7c0"/>
+        <rect x="143" y="80" width="22" height="100" rx="11" fill="#f3d7c0"/>
+        <rect x="68" y="185" width="26" height="105" rx="12" fill="#f3d7c0"/>
+        <rect x="106" y="185" width="26" height="105" rx="12" fill="#f3d7c0"/>
+        <g class="organ" data-organ="brain"><ellipse cx="100" cy="30" rx="18" ry="12" fill="#e8a0b4"/></g>
+        <g class="organ" data-organ="eyes"><circle cx="90" cy="45" r="4" fill="#5b8def"/><circle cx="110" cy="45" r="4" fill="#5b8def"/></g>
+        <g class="organ" data-organ="lungs"><ellipse cx="85" cy="110" rx="14" ry="24" fill="#ef8f8f"/><ellipse cx="115" cy="110" rx="14" ry="24" fill="#ef8f8f"/></g>
+        <g class="organ" data-organ="heart"><circle cx="104" cy="132" r="9" fill="#d84a4a"/></g>
+        <g class="organ" data-organ="blood"><path d="M100 140 L100 180 M100 160 L80 175 M100 160 L120 175" stroke="#b02a2a" stroke-width="4" fill="none"/></g>
+      </svg>
+      <div class="organ-info" id="organInfo">
+        <h3>🔍 Explore the body</h3>
+        <p style="color:var(--muted)">Click on the brain, eyes, lungs, heart or blood vessels to see how air pollution affects each part.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PREVENTION ================= -->
+<section id="prevention">
+  <div class="wrap">
+    <span class="tag">What we can do</span>
+    <h2>How can we reduce air pollution?</h2>
+    <p class="lead">Small actions by many people add up. Tick the actions you can take and watch your clean-air score grow.</p>
+    <div class="prev-grid">
+      <div id="checks"></div>
+      <div class="card meter-card reveal">
+        <div class="earth" id="earth">😷</div>
+        <b id="earthMsg">Our planet needs help!</b>
+        <div class="meter"><div id="meterFill"></div></div>
+        <span id="meterTxt" style="color:var(--muted);font-size:.9rem">Clean-air score: 0%</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section id="quiz">
+  <div class="wrap">
+    <span class="tag">Test yourself</span>
+    <h2>Quick quiz</h2>
+    <p class="lead">Five questions to check what you have learned.</p>
+    <div class="card quiz" id="quizBox"></div>
+  </div>
+</section>
+
+<footer>
+  <b>AirAware</b>: an interactive guide to air pollution, built with HTML, CSS and JavaScript.<br>
+  Breathe clean, live green. 🌱
+</footer>
+
+<script>
+/* =========================================================
+   SHARED: AQI categories (India National AQI scale)
+   ========================================================= */
+const AQI_CATS = [
+  {max:50,  name:"Good",         color:"#2e9e44", face:"😀", mask:"🌤️", text:"Minimal impact. A great day to be outside."},
+  {max:100, name:"Satisfactory", color:"#8bbf2a", face:"🙂", mask:"🙂", text:"Minor breathing discomfort for sensitive people."},
+  {max:200, name:"Moderate",     color:"#e0b000", face:"😐", mask:"😐", text:"Breathing discomfort for people with asthma or heart disease, children and older adults."},
+  {max:300, name:"Poor",         color:"#f08a24", face:"😟", mask:"😷", text:"Breathing discomfort for most people on long exposure. Limit outdoor activity."},
+  {max:400, name:"Very Poor",    color:"#e53935", face:"😷", mask:"😷🏠", text:"Respiratory illness on long exposure. Stay indoors and wear a mask outside."},
+  {max:500, name:"Severe",       color:"#7e1f1f", face:"🤢", mask:"🚫🏃", text:"Affects healthy people and seriously harms those with existing diseases. Avoid going outside."}
+];
+const aqiCat = v => AQI_CATS.find(c => v <= c.max) || AQI_CATS[AQI_CATS.length-1];
+
+/* =========================================================
+   1. CITY POLLUTION SIMULATOR (canvas)
+   ========================================================= */
+const cv = document.getElementById('sim');
+const ctx = cv.getContext('2d');
+let W = 0, H = 0, buildings = [], factories = [], treeSpots = [], cars = [];
+const state = {factories:true, vehicles:true, burning:false, trees:false, wind:false};
+let level = 40, particles = [], cloudX = 0, t = 0;
+
+function rand(seed){ let s = seed; return () => (s = (s*9301 + 49297) % 233280) / 233280; }
+
+function buildCity(){
+  const r = rand(7);
+  const ground = H*0.74;
+  buildings = [];
+  let x = W*0.33;
+  while (x < W*0.72){
+    const w = 30 + r()*40, h = 60 + r()*(H*0.35);
+    buildings.push({x, w, h, y:ground-h, shade: 70 + r()*40});
+    x += w + 4;
+  }
+  factories = [
+    {x:W*0.04, w:W*0.11, h:H*0.16, chimneys:[0.25,0.7]},
+    {x:W*0.17, w:W*0.12, h:H*0.12, chimneys:[0.5]}
+  ];
+  treeSpots = [];
+  for (let i=0;i<9;i++) treeSpots.push({x: W*0.73 + i*(W*0.27/9) + 10, s: 0.8 + r()*0.5});
+  for (let i=0;i<5;i++) treeSpots.push({x: W*0.06 + i*W*0.06, s:0.6+r()*0.3, front:true});
+  cars = [];
+  for (let i=0;i<5;i++) cars.push({x: r()*W, speed: 1 + r()*1.5, color:["#e53935","#1677c9","#f2c200","#2bb3a3","#555"][i], lane: i%2});
+}
+
+function resize(){
+  const d = window.devicePixelRatio || 1;
+  W = cv.parentElement.clientWidth;
+  H = Math.round(Math.min(440, Math.max(300, W*0.46)));
+  cv.width = W*d; cv.height = H*d; cv.style.height = H + 'px';
+  ctx.setTransform(d,0,0,d,0,0);
+  buildCity();
+}
+
+const lerp = (a,b,k) => a + (b-a)*k;
+const mix = (c1,c2,k) => `rgb(${c1.map((v,i)=>Math.round(lerp(v,c2[i],k))).join(',')})`;
+
+function targetLevel(){
+  let v = 25;
+  if (state.factories) v += 140;
+  if (state.vehicles)  v += 110;
+  if (state.burning)   v += 120;
+  if (state.trees)     v -= 70;
+  if (state.wind)      v -= 80;
+  return Math.max(15, Math.min(480, v));
+}
+
+function emit(x, y, color, size, spread){
+  if (particles.length > 700) return;
+  particles.push({x, y, vx:(Math.random()-0.5)*spread, vy:-0.4-Math.random()*0.8, r:size*(0.6+Math.random()*0.8), life:0, max:160+Math.random()*120, color});
+}
+
+function drawTree(x, ground, s){
+  ctx.fillStyle = '#6b4a2b';
+  ctx.fillRect(x-3*s, ground-28*s, 6*s, 28*s);
+  ctx.fillStyle = '#2f9e55';
+  ctx.beginPath(); ctx.arc(x, ground-38*s, 17*s, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#3cb96a';
+  ctx.beginPath(); ctx.arc(x-6*s, ground-44*s, 10*s, 0, Math.PI*2); ctx.fill();
+}
+
+function drawCar(c, y){
+  ctx.fillStyle = c.color;
+  ctx.fillRect(c.x, y-14, 40, 12);
+  ctx.fillRect(c.x+8, y-23, 22, 10);
+  ctx.fillStyle = '#cfe8ff';
+  ctx.fillRect(c.x+11, y-21, 7, 6); ctx.fillRect(c.x+20, y-21, 7, 6);
+  ctx.fillStyle = '#222';
+  ctx.beginPath(); ctx.arc(c.x+9, y-2, 5, 0, Math.PI*2); ctx.arc(c.x+31, y-2, 5, 0, Math.PI*2); ctx.fill();
+}
+
+function frame(){
+  t++;
+  level += (targetLevel() - level) * 0.015;
+  const k = Math.min(1, level/450);
+  const ground = H*0.74;
+
+  // sky
+  const g = ctx.createLinearGradient(0,0,0,ground);
+  g.addColorStop(0, mix([70,160,240],[120,108,90],k));
+  g.addColorStop(1, mix([190,228,255],[190,172,140],k));
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  // sun
+  ctx.globalAlpha = 1 - k*0.75;
+  ctx.fillStyle = mix([255,214,64],[230,170,110],k);
+  ctx.beginPath(); ctx.arc(W*0.86, H*0.17, 30, 0, Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // clouds
+  cloudX += state.wind ? 0.9 : 0.2;
+  ctx.fillStyle = mix([255,255,255],[150,140,125],k);
+  [[0.15,0.15],[0.55,0.1],[0.9,0.22]].forEach(([cx,cy],i)=>{
+    const x = ((cx*W + cloudX*(1+i*0.3)) % (W+160)) - 80, y = cy*H;
+    ctx.beginPath(); ctx.arc(x,y,18,0,7); ctx.arc(x+20,y-8,22,0,7); ctx.arc(x+42,y,18,0,7); ctx.fill();
+  });
+
+  // ground + road
+  ctx.fillStyle = mix([110,190,110],[140,140,95],k);
+  ctx.fillRect(0, ground, W, H-ground);
+  ctx.fillStyle = '#4a4f57';
+  ctx.fillRect(0, H*0.82, W, H*0.13);
+  ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = 2; ctx.setLineDash([18,14]);
+  ctx.beginPath(); ctx.moveTo(0, H*0.885); ctx.lineTo(W, H*0.885); ctx.stroke(); ctx.setLineDash([]);
+
+  // buildings
+  buildings.forEach(b=>{
+    ctx.fillStyle = `rgb(${b.shade},${b.shade+15},${b.shade+35})`;
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = 'rgba(255,240,170,.55)';
+    for (let wy=b.y+8; wy<ground-10; wy+=16)
+      for (let wx=b.x+6; wx<b.x+b.w-8; wx+=12) ctx.fillRect(wx, wy, 6, 8);
+  });
+
+  // factories
+  factories.forEach(f=>{
+    ctx.fillStyle = '#7d6a5a';
+    ctx.fillRect(f.x, ground-f.h, f.w, f.h);
+    ctx.fillStyle = '#6a5848';
+    // saw-tooth roof
+    for (let i=0;i<3;i++){
+      const sx = f.x + i*f.w/3;
+      ctx.beginPath(); ctx.moveTo(sx, ground-f.h); ctx.lineTo(sx+f.w/3, ground-f.h); ctx.lineTo(sx+f.w/3, ground-f.h-14); ctx.fill();
+    }
+    f.chimneys.forEach(c=>{
+      const cx = f.x + f.w*c, top = ground - f.h - H*0.14;
+      ctx.fillStyle = '#5b4a3c'; ctx.fillRect(cx-6, top, 12, H*0.14);
+      ctx.fillStyle = '#c0392b'; ctx.fillRect(cx-6, top+6, 12, 4);
+      if (state.factories && t%3===0) emit(cx, top, [70,60,55], 9, 0.6);
+    });
+  });
+
+  // trees (solution)
+  if (state.trees) treeSpots.forEach(s=> drawTree(s.x, ground+(s.front?6:0), s.s));
+
+  // waste burning
+  if (state.burning){
+    const fx = W*0.92, fy = ground+4;
+    ctx.fillStyle = '#5a4030'; ctx.fillRect(fx-22, fy-6, 44, 8);
+    for (let i=0;i<3;i++){
+      ctx.fillStyle = i%2 ? '#ff9f1c' : '#ff5722';
+      const fh = 18 + Math.sin(t*0.3+i)*6;
+      ctx.beginPath(); ctx.moveTo(fx-16+i*12, fy-4); ctx.lineTo(fx-10+i*12, fy-4-fh); ctx.lineTo(fx-4+i*12, fy-4); ctx.fill();
+    }
+    if (t%2===0) emit(fx, fy-20, [55,50,50], 10, 0.8);
+  }
+
+  // cars
+  if (state.vehicles){
+    cars.forEach(c=>{
+      const y = c.lane ? H*0.93 : H*0.865;
+      c.x += c.speed; if (c.x > W+40) c.x = -50;
+      drawCar(c, y);
+      if (t%6===0) emit(c.x-2, y-6, [95,95,100], 4, 0.4);
+    });
+  }
+
+  // particles
+  const windPush = state.wind ? 1.6 : 0.25;
+  for (let i=particles.length-1;i>=0;i--){
+    const p = particles[i];
+    p.life++; p.x += p.vx + windPush; p.y += p.vy; p.r += 0.06;
+    if (state.trees && p.x > W*0.72) p.life += 2;  // trees absorb some pollution
+    const a = Math.max(0, 0.5*(1 - p.life/p.max));
+    if (p.life > p.max || p.x > W+40 || a<=0){ particles.splice(i,1); continue; }
+    ctx.fillStyle = `rgba(${p.color[0]},${p.color[1]},${p.color[2]},${a})`;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+  }
+
+  // overall haze / smog layer
+  ctx.fillStyle = `rgba(125,108,85,${k*0.42})`;
+  ctx.fillRect(0, 0, W, H);
+
+  // readout
+  const v = Math.round(level), cat = aqiCat(v);
+  simAqi.textContent = v;
+  simBadge.textContent = cat.name; simBadge.style.background = cat.color;
+  simFace.textContent = cat.face;
+
+  requestAnimationFrame(frame);
+}
+const simAqi = document.getElementById('simAqi'), simBadge = document.getElementById('simBadge'), simFace = document.getElementById('simFace');
+
+document.querySelectorAll('.toggle[data-src]').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const key = btn.dataset.src;
+    state[key] = !state[key];
+    btn.setAttribute('aria-pressed', state[key]);
+  });
+});
+window.addEventListener('resize', resize);
+resize(); frame();
+
+/* =========================================================
+   2. CLEAN vs POLLUTED AIR BAR
+   ========================================================= */
+const mixBtn = document.getElementById('mixBtn'), mixPoll = document.getElementById('mixPoll'), mixText = document.getElementById('mixText');
+mixBtn.addEventListener('click', ()=>{
+  const on = mixBtn.getAttribute('aria-pressed') !== 'true';
+  mixBtn.setAttribute('aria-pressed', on);
+  mixPoll.style.flex = on ? '8' : '0';
+  mixPoll.textContent = on ? 'Pollutants' : '';
+  mixBtn.textContent = on ? 'Clean the air' : 'Add pollutants';
+  mixText.innerHTML = on
+    ? '<b style="color:#7a5a3a">Polluted air:</b> smoke, dust, soot and gases such as SO₂, NO₂ and CO are mixed in. (Pollutant share is exaggerated here so you can see it.)'
+    : 'Clean air: nitrogen, oxygen and a small amount of other gases.';
+});
+
+/* =========================================================
+   3. SOURCES – flip cards with filter
+   ========================================================= */
+const SOURCES = [
+  {ic:"🚗", name:"Vehicles", kind:"human", back:"Cars, buses, trucks and bikes burn petrol and diesel, releasing CO, NO₂ and fine particles."},
+  {ic:"🏭", name:"Industries", kind:"human", back:"Factories and power plants burning coal release smoke, SO₂, NO₂ and toxic chemicals."},
+  {ic:"🔥", name:"Burning waste & crops", kind:"human", back:"Burning garbage, plastic and crop stubble produces thick smoke and harmful particles."},
+  {ic:"🏗️", name:"Construction", kind:"human", back:"Building work, demolition and broken roads throw dust (PM10) into the air."},
+  {ic:"🍳", name:"Household fuels", kind:"human", back:"Cooking on wood, coal or kerosene stoves fills homes with smoke and harms the lungs."},
+  {ic:"🧴", name:"Chemicals & sprays", kind:"human", back:"Paints, aerosol sprays and old fridges or ACs can release VOCs and ozone-damaging CFCs."},
+  {ic:"🌋", name:"Volcanoes", kind:"natural", back:"Eruptions release ash, sulphur dioxide and other gases high into the atmosphere."},
+  {ic:"🌲", name:"Forest fires", kind:"natural", back:"Wildfires release huge amounts of smoke, carbon monoxide and soot."},
+  {ic:"🏜️", name:"Dust storms", kind:"natural", back:"Strong winds lift sand and dust from dry land and carry it far away."},
+  {ic:"🌼", name:"Pollen", kind:"natural", back:"Plants release pollen grains that can cause allergies and breathing trouble."}
+];
+const flipGrid = document.getElementById('flipGrid');
+flipGrid.innerHTML = SOURCES.map(s=>`
+  <button class="flip" data-kind="${s.kind}" aria-label="${s.name}: flip for details">
+    <div class="flip-inner">
+      <div class="face-f"><div class="ic">${s.ic}</div><h3>${s.name}</h3><div class="kind ${s.kind}">${s.kind==='human'?'Man-made':'Natural'}</div></div>
+      <div class="face-b">${s.back}</div>
+    </div>
+  </button>`).join('');
+flipGrid.addEventListener('click', e=>{
+  const card = e.target.closest('.flip'); if (card) card.classList.toggle('flipped');
+});
+document.querySelectorAll('.filter').forEach(f=>{
+  f.addEventListener('click', ()=>{
+    document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));
+    f.classList.add('active');
+    const k = f.dataset.filter;
+    flipGrid.querySelectorAll('.flip').forEach(c=> c.classList.toggle('hidden', k!=='all' && c.dataset.kind!==k));
+  });
+});
+
+/* =========================================================
+   4. POLLUTANTS – tabs
+   ========================================================= */
+const POLLUTANTS = [
+  {id:"PM2.5", name:"Fine particulate matter (PM2.5)", color:"#6d5c4d", dots:40, size:4,
+   what:"Tiny solid or liquid particles 2.5 micrometres or smaller, about 30 times thinner than a human hair.",
+   src:"Vehicle exhaust, burning of fuel, waste and crop stubble, industries.",
+   eff:"So small they travel deep into the lungs and can even enter the bloodstream, causing heart and lung disease."},
+  {id:"PM10", name:"Coarse particulate matter (PM10)", color:"#a5875f", dots:22, size:9,
+   what:"Particles 10 micrometres or smaller, such as dust, pollen and mould.",
+   src:"Road dust, construction sites, mining, dust storms.",
+   eff:"Irritates the eyes, nose and throat and worsens asthma."},
+  {id:"NO₂", name:"Nitrogen dioxide (NO₂)", color:"#c8642c", dots:18, size:7,
+   what:"A reddish-brown gas with a sharp smell.",
+   src:"Vehicles and power plants that burn fuel at high temperatures.",
+   eff:"Inflames the airways, helps form smog and causes acid rain."},
+  {id:"SO₂", name:"Sulphur dioxide (SO₂)", color:"#d4b21f", dots:18, size:7,
+   what:"A colourless gas with a strong, choking smell.",
+   src:"Burning coal and oil in power plants and industries, volcanoes.",
+   eff:"Causes breathing problems and is a main cause of acid rain."},
+  {id:"CO", name:"Carbon monoxide (CO)", color:"#7d8b99", dots:16, size:7,
+   what:"A colourless, odourless and poisonous gas, often called the 'silent killer'.",
+   src:"Incomplete burning of fuels: vehicle exhaust, stoves, generators.",
+   eff:"Reduces the amount of oxygen the blood can carry, causing headaches, dizziness and, in high amounts, death."},
+  {id:"O₃", name:"Ground-level ozone (O₃)", color:"#4a8fd1", dots:18, size:7,
+   what:"Ozone high up protects us from UV rays, but at ground level it is a harmful pollutant.",
+   src:"Not released directly. It forms when NOₓ and VOCs react in sunlight.",
+   eff:"Causes chest pain, coughing and throat irritation, and damages crops."}
+];
+const tabs = document.getElementById('tabs'), sizeViz = document.getElementById('sizeViz'), panelText = document.getElementById('panelText');
+tabs.innerHTML = POLLUTANTS.map((p,i)=>`<button class="tab${i===0?' active':''}" data-i="${i}">${p.id}</button>`).join('');
+function showPollutant(i){
+  const p = POLLUTANTS[i];
+  tabs.querySelectorAll('.tab').forEach((b,j)=>b.classList.toggle('active', i===j));
+  let dots = '';
+  for (let d=0; d<p.dots; d++){
+    const s = p.size*(0.6+Math.random()*0.8);
+    dots += `<span class="dot" style="width:${s}px;height:${s}px;background:${p.color};left:${Math.random()*92}%;top:${Math.random()*90}%;animation-delay:${-Math.random()*6}s"></span>`;
+  }
+  sizeViz.innerHTML = dots + `<div class="big" style="color:${p.color};position:relative">${p.id}</div>`;
+  panelText.innerHTML = `<h3>${p.name}</h3><p>${p.what}</p>
+    <p class="row"><b>Main sources:</b> ${p.src}</p>
+    <p class="row"><b>Effects:</b> ${p.eff}</p>`;
+}
+tabs.addEventListener('click', e=>{ const b = e.target.closest('.tab'); if (b) showPollutant(+b.dataset.i); });
+showPollutant(0);
+
+/* =========================================================
+   5. AQI SLIDER
+   ========================================================= */
+const aqiRange = document.getElementById('aqiRange');
+function updateAqi(){
+  const v = +aqiRange.value, c = aqiCat(v);
+  document.getElementById('aqiN').textContent = v;
+  document.getElementById('aqiC').textContent = c.name;
+  document.getElementById('aqiP').textContent = c.text;
+  document.getElementById('aqiM').textContent = c.mask;
+  const box = document.getElementById('aqiBox');
+  box.style.background = c.color;
+  box.style.color = (c.name==='Moderate' || c.name==='Satisfactory') ? '#1d2a3a' : '#fff';
+}
+aqiRange.addEventListener('input', updateAqi);
+updateAqi();
+
+/* =========================================================
+   6. BODY MAP
+   ========================================================= */
+const ORGANS = {
+  brain:{t:"🧠 Brain", d:"Fine particles may reach the brain. Long-term exposure is linked to stroke and a higher risk of memory problems."},
+  eyes:{t:"👁️ Eyes", d:"Smoke, dust and ozone cause red, itchy and watery eyes."},
+  lungs:{t:"🫁 Lungs", d:"The lungs are hit first: coughing, asthma attacks, bronchitis, reduced lung growth in children and lung cancer."},
+  heart:{t:"❤️ Heart", d:"Polluted air raises blood pressure and increases the risk of heart attacks."},
+  blood:{t:"🩸 Blood vessels", d:"PM2.5 can pass into the blood, causing inflammation, and carbon monoxide reduces the oxygen the blood carries."}
+};
+document.querySelectorAll('.organ').forEach(o=>{
+  o.addEventListener('click', ()=>{
+    document.querySelectorAll('.organ').forEach(x=>x.classList.remove('on'));
+    o.classList.add('on');
+    const info = ORGANS[o.dataset.organ];
+    document.getElementById('organInfo').innerHTML = `<h3>${info.t}</h3><p>${info.d}</p>`;
+  });
+});
+
+/* =========================================================
+   7. PREVENTION CHECKLIST
+   ========================================================= */
+const ACTIONS = [
+  ["🚌 Use public transport, carpool, walk or cycle", "Fewer vehicles on the road means less exhaust smoke."],
+  ["🛑 Switch off the engine at traffic signals", "Idling engines waste fuel and pollute for nothing."],
+  ["🚯 Never burn garbage, leaves or plastic", "Compost or recycle instead; burning releases toxic smoke."],
+  ["🌳 Plant and protect trees", "Trees trap dust and take in carbon dioxide."],
+  ["💡 Save electricity", "Most electricity still comes from burning coal."],
+  ["🔥 Use clean cooking fuels like LPG", "Cleaner stoves keep smoke out of our homes."],
+  ["⚡ Choose electric or well-serviced vehicles", "Regular servicing and the PUC check keep emissions low."],
+  ["😷 Wear a mask on high-AQI days", "Protects you while others work on cleaning the air."]
+];
+const checks = document.getElementById('checks');
+checks.innerHTML = ACTIONS.map((a,i)=>`
+  <label class="check"><input type="checkbox" data-i="${i}"><div><b>${a[0]}</b><small>${a[1]}</small></div></label>`).join('');
+checks.addEventListener('change', ()=>{
+  const boxes = checks.querySelectorAll('input');
+  let n = 0;
+  boxes.forEach(b=>{ b.closest('.check').classList.toggle('done', b.checked); if (b.checked) n++; });
+  const pct = Math.round(n/boxes.length*100);
+  document.getElementById('meterFill').style.width = pct + '%';
+  document.getElementById('meterTxt').textContent = `Clean-air score: ${pct}%`;
+  const earth = document.getElementById('earth'), msg = document.getElementById('earthMsg');
+  if (pct === 0){ earth.textContent='😷'; msg.textContent='Our planet needs help!'; }
+  else if (pct < 50){ earth.textContent='🙂'; msg.textContent='Good start. Keep going!'; }
+  else if (pct < 100){ earth.textContent='😊'; msg.textContent='The air is getting cleaner!'; }
+  else { earth.textContent='🌍'; msg.textContent='Clean-air champion! 🏆'; }
+  earth.style.transform = 'scale(1.2)'; setTimeout(()=>earth.style.transform='scale(1)', 250);
+});
+
+/* =========================================================
+   8. QUIZ
+   ========================================================= */
+const QUIZ = [
+  {q:"Which pollutant is small enough to enter the bloodstream?", o:["PM10","PM2.5","Pollen","Water vapour"], a:1,
+   e:"PM2.5 particles are 2.5 micrometres or smaller, so they travel deep into the lungs and can pass into the blood."},
+  {q:"Which of these is a NATURAL source of air pollution?", o:["Vehicle exhaust","Factory smoke","Volcanic eruption","Burning plastic"], a:2,
+   e:"Volcanoes release ash and sulphur dioxide without any human involvement."},
+  {q:"On India's AQI scale, an AQI of 350 is…", o:["Moderate","Poor","Very Poor","Severe"], a:2,
+   e:"301–400 is 'Very Poor'. Long exposure can cause breathing illness."},
+  {q:"Which gas is colourless, odourless and reduces the oxygen in our blood?", o:["Carbon monoxide","Nitrogen","Oxygen","Neon"], a:0,
+   e:"Carbon monoxide (CO) is called the 'silent killer' because we cannot see or smell it."},
+  {q:"Acid rain is mainly caused by…", o:["Oxygen and nitrogen","Sulphur dioxide and nitrogen dioxide","Water vapour","Pollen"], a:1,
+   e:"SO₂ and NO₂ mix with water in the clouds to form sulphuric and nitric acids."}
+];
+let qi = 0, score = 0;
+const quizBox = document.getElementById('quizBox');
+function renderQ(){
+  if (qi >= QUIZ.length){
+    const msg = score===5 ? "Perfect! You're an air-quality expert. 🏆" : score>=3 ? "Well done! You know your stuff. 👏" : "Good try! Scroll up and explore again. 📚";
+    quizBox.innerHTML = `<div class="result"><div class="score">${score}/${QUIZ.length}</div><p style="margin:8px 0 16px">${msg}</p><button class="btn" id="restart">Try again</button></div>`;
+    document.getElementById('restart').onclick = ()=>{ qi=0; score=0; renderQ(); };
+    return;
+  }
+  const item = QUIZ[qi];
+  quizBox.innerHTML = `<div class="q-progress">Question ${qi+1} of ${QUIZ.length} · Score ${score}</div>
+    <div class="q-text">${item.q}</div>
+    ${item.o.map((o,i)=>`<button class="opt" data-i="${i}">${o}</button>`).join('')}
+    <div id="qFeedback"></div>`;
+  quizBox.querySelectorAll('.opt').forEach(btn=>{
+    btn.onclick = ()=>{
+      const pick = +btn.dataset.i;
+      quizBox.querySelectorAll('.opt').forEach((b,i)=>{ b.disabled=true; if (i===item.a) b.classList.add('right'); });
+      if (pick === item.a) score++; else btn.classList.add('wrong');
+      document.getElementById('qFeedback').innerHTML =
+        `<div class="explain">${pick===item.a?'✅ Correct!':'❌ Not quite.'} ${item.e}</div>
+         <button class="btn" id="nextQ">${qi===QUIZ.length-1?'See result':'Next question →'}</button>`;
+      document.getElementById('nextQ').onclick = ()=>{ qi++; renderQ(); };
+    };
+  });
+}
+renderQ();
+
+/* =========================================================
+   9. NAV: mobile menu, active link, scroll reveal
+   ========================================================= */
+const navLinks = document.getElementById('navLinks');
+document.getElementById('menuBtn').onclick = ()=> navLinks.classList.toggle('open');
+navLinks.addEventListener('click', e=>{ if (e.target.tagName==='A') navLinks.classList.remove('open'); });
+
+const sections = [...document.querySelectorAll('section[id]')];
+const io = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{
+    if (en.isIntersecting){
+      navLinks.querySelectorAll('a').forEach(a=>a.classList.toggle('active', a.getAttribute('href')==='#'+en.target.id));
+    }
+  });
+},{rootMargin:"-45% 0px -50% 0px"});
+sections.forEach(s=>io.observe(s));
+
+const rev = new IntersectionObserver(entries=>{
+  entries.forEach(en=>{ if (en.isIntersecting){ en.target.classList.add('in'); rev.unobserve(en.target); } });
+},{threshold:0.12});
+document.querySelectorAll('.reveal').forEach(el=>rev.observe(el));
+</script>
+</body>
+</html>
